@@ -45,5 +45,13 @@
     "postcss-scss": "^4.0.6",
     "prettier": "npm:wp-prettier@^2.6.2-beta-1",
     "stylelint": "^15.10.2"
+  },
+  "overrides": {
+    "@babel/traverse": "7.29.7",
+    "form-data": "3.0.4",
+    "handlebars": "4.7.9",
+    "request": {
+      "form-data": "2.5.5"
+    }
   }
 }
