@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        # actions/checkout@v5.0.0
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+
+      - name: Set up Node.js
+        # actions/setup-node@v6.0.0
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Sass linting
+        run: |
+          if find . -name '*.scss' -not -path './node_modules/*' | grep -q .; then
+            npm run lint:scss
+          else
+            echo "No Sass files found."
+          fi
+
+      - name: Run JavaScript linting
+        run: |
+          if [ -d src ] && find src \( -name '*.js' -o -name '*.jsx' \) | grep -q .; then
+            npm run lint:js
+          else
+            echo "No JavaScript source files found."
+          fi
+
+      - name: Audit critical dependencies
+        run: |
+          npm audit --audit-level=critical --json > /tmp/npm-audit.json
+          node -e "const d=require('/tmp/npm-audit.json'); const v=d.metadata && d.metadata.vulnerabilities; console.log('critical=' + (v ? v.critical : 'unknown')); process.exit(v && v.critical ? 1 : 0)"
+
+      - name: Run build
+        run: npm run build
+
+  lint-php:
+    name: Lint PHP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        # actions/checkout@v5.0.0
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+
+      - name: Set up PHP
+        # shivammathur/setup-php@2.35.5
+        uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f
+        with:
+          php-version: '7.4'
+          coverage: none
+          tools: composer
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run PHP linting
+        run: ./vendor/bin/phpcs .
